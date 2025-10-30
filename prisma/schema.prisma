@@ -1,0 +1,285 @@
+// src/lib/prisma.ts
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+// --- Enums ---
+enum Role {
+  USER
+  VENDOR
+  ADMIN
+  FINANCE_ADMIN
+  SUPPORT
+}
+
+enum OrderStatus {
+  RESERVED
+  COLLECTED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum UnitType {
+  COUNT
+  KILOGRAM
+  METER
+}
+
+// ===== شروع تغییرات اصلی =====
+// Enum برای روش‌های ارسال
+enum ShippingMethod {
+  IN_PERSON // تحویل حضوری
+  TIPAX // تیپاکس
+}
+
+// ===== پایان تغییرات اصلی =====
+
+// --- Models ---
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id                     String    @id @default(cuid())
+  name                   String?
+  email                  String?   @unique
+  emailVerified          DateTime?
+  emailVerificationToken String?   @unique
+
+  image               String?
+  password            String?
+  mobileNumber        String?              @unique
+  role                Role                 @default(USER)
+  createdAt           DateTime             @default(now())
+  accounts            Account[]
+  sessions            Session[]
+  orders              Order[]
+  store               Store?
+  ratings             Rating[]
+  favoriteStores      Store[]              @relation("UserFavorites")
+  notifications       Notification[]
+  createdTickets      Ticket[]             @relation("UserTickets")
+  assignedTickets     Ticket[]             @relation("AssignedTickets")
+  ticketMessages      TicketMessage[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expires   DateTime
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Store {
+  id               String        @id @default(cuid())
+  name             String
+  address          String
+  latitude         Float
+  longitude        Float
+  imageUrl         String?
+  province         String
+  city             String
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  ownerId          String        @unique
+  owner            User          @relation(fields: [ownerId], references: [id])
+  surpriseBags     SurpriseBag[]
+  ratings          Rating[]
+  categoryId       String?
+  category         Category?     @relation(fields: [categoryId], references: [id])
+  favoritedBy      User[]        @relation("UserFavorites")
+  nationalId       String?
+  bankCardNumber   String?
+  bankIban         String?       @unique
+  bankInfoVerified Boolean       @default(false)
+  payouts          Payout[]
+}
+
+model SurpriseBag {
+  id              String    @id @default(cuid())
+  name            String
+  description     String?
+  price           Decimal
+  originalPrice   Decimal
+  unitType        UnitType  @default(COUNT)
+  availableUnits  Decimal   @default(0)
+  imageUrls       String[]  @default([])
+  pickupStartTime DateTime?
+  pickupEndTime   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  storeId         String
+  store           Store     @relation(fields: [storeId], references: [id])
+  orders          Order[]
+}
+
+model Payout {
+  id              String   @id @default(cuid())
+  amount          Decimal
+  payoutDate      DateTime
+  referenceNumber String?
+  createdAt       DateTime @default(now())
+  storeId         String
+  store           Store    @relation(fields: [storeId], references: [id])
+  orders          Order[]
+}
+
+model Order {
+  id                    String        @id @default(cuid())
+  quantityOrdered       Decimal       @default(1)
+  status                OrderStatus   @default(RESERVED)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  expiresAt             DateTime?
+  stockHasBeenRestored  Boolean       @default(false)
+  userId                String
+  user                  User          @relation(fields: [userId], references: [id])
+  surpriseBagId         String
+  surpriseBag           SurpriseBag   @relation(fields: [surpriseBagId], references: [id])
+  rating                Rating?
+  paymentStatus         PaymentStatus @default(PENDING)
+  transactionId         String?       @unique
+  basePrice             Decimal?
+  vatAmount             Decimal?
+  totalAmountPaid       Decimal?
+  platformFeePercentage Decimal?
+  isSettled             Boolean       @default(false)
+  payoutId              String?
+  payout                Payout?       @relation(fields: [payoutId], references: [id])
+
+  // ===== شروع فیلدهای جدید برای ارسال محصول =====
+  shippingMethod  ShippingMethod? // تحویل حضوری یا تیپاکس
+  province        String? // استان
+  city            String? // شهر
+  address         String? // آدرس کامل
+  postalCode      String? // کد پستی
+  recipientMobile String? // موبایل گیرنده
+  // ===== پایان فیلدهای جدید =====
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
+  orderId   String   @unique
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id                    String   @id @default(cuid())
+  name                  String   @unique
+  stores                Store[]
+  platformFeePercentage Decimal? @default(2.0)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  message   String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StaticPage {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  content   String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model Ticket {
+  id           String          @id @default(cuid())
+  title        String
+  status       TicketStatus    @default(OPEN)
+  priority     TicketPriority  @default(MEDIUM)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  userId       String
+  user         User            @relation("UserTickets", fields: [userId], references: [id])
+  assignedToId String?
+  assignedTo   User?           @relation("AssignedTickets", fields: [assignedToId], references: [id])
+  messages     TicketMessage[]
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+}
+
+model PhoneVerificationToken {
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  code      String
+  expires   DateTime
+  createdAt DateTime @default(now())
+}
