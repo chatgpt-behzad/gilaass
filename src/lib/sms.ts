@@ -1,6 +1,7 @@
 // مسیر: src/lib/sms.ts
 
-import { Agent } from "undici";
+// ❌ دیگر به undici نیازی نداریم
+// import { Agent } from "undici";
 
 const apiPath = process.env.MELIPAYAMAK_API_PATH;
 const MELIPAYAMAK_HOSTNAME = "console.melipayamak.com";
@@ -24,28 +25,15 @@ export async function sendSms(
   const timeoutId = setTimeout(() => controller.abort(), SMS_TIMEOUT);
 
   try {
-    const dispatcher = new Agent({
-      connections: 1,
-      connect: {
-        family: 4, // اجبار به استفاده از IPv4
-      },
-    });
-
-    // *** شروع اصلاح نهایی برای بیلد موفق ***
-    // ما به تایپ‌اسکریپت می‌گوییم که این آبجکت علاوه بر پراپرتی‌های RequestInit،
-    // شامل پراپرتی dispatcher هم هست.
-    const fetchOptions = {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: data,
-      dispatcher, // این پراپرتی در زمان اجرا توسط fetch در Node.js درک می‌شود
-      signal: controller.signal,
-    } as RequestInit; // <-- تغییر اصلی اینجاست: استفاده از `as RequestInit`
-    // *** پایان اصلاح نهایی ***
-
+    // ✅ کد fetch ساده شده و بدون dispatcher سفارشی
     const response = await fetch(
       `https://${MELIPAYAMAK_HOSTNAME}/api/send/shared/${apiPath}`,
-      fetchOptions
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: data,
+        signal: controller.signal,
+      }
     );
 
     const responseData = await response.json();
@@ -66,6 +54,7 @@ export async function sendSms(
     if ((error as Error).name === "AbortError") {
       return { success: false, message: "سرویس پیامک پاسخ نداد (Timeout)." };
     }
+    // این همان خطایی است که شما دریافت می‌کنید
     return { success: false, message: "خطای شبکه در اتصال به سرویس پیامک." };
   } finally {
     clearTimeout(timeoutId);

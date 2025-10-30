@@ -1,0 +1,42 @@
+# Prisma
+# ◀️ اینجا باید از رمز عبوری که موقع ساخت کاربر دیتابیس در سرور تعریف کردید، اس>
+DATABASE_URL="postgresql://food_rescue_user:Dada09183101126@localhost:5432/foo>
+
+# NextAuth
+# این سکرت را می‌توانید همین نگه دارید یا یک سکرت جدید با دستور `openssl rand >NEXTAUTH_SECRET="02ee4fa0d16e9343b8509187bb713741363cd864a0b431feeef9c4479416f>
+# ◀️ کلیدهای گوگل شما برای localhost کار نمی‌کنند. باید کلیدهای جدید برای دامنه>GOOGLE_CLIENT_ID="690614674662-mpifdq0rteo3padttbm3h4ov48hcr8cp.apps.googleuse>
+GOOGLE_CLIENT_SECRET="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"
+
+# Zarinpal
+ZARINPAL_MERCHANT_ID="3295b900-8d83-41f9-9c9e-6604ac4826b7"
+# ◀️ برای حالت واقعی و دریافت پول، این را به false تغییر دهید
+ZARINPAL_SANDBOX=false
+
+# Cloudinary
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME="dnb9zpnoa"
+CLOUDINARY_API_KEY="138349714944222"
+# ◀️ این خط را از حالت کامنت خارج کنید
+CLOUDINARY_API_SECRET="mNDKbu_aQA_Qi1DjQdtdEED2ExY"
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET="food_rescue_unsigned_preset"
+
+# Base URL
+# ◀️ مهم‌ترین تغییر: آدرس دامنه اصلی سایت را جایگزین کنید
+NEXT_PUBLIC_BASE_URL="https://gilaass.ir"
+NEXTAUTH_URL="https://gilaass.ir"
+
+# reCAPTCHA
+# ◀️ این کلیدها هم باید برای دامنه gilaass.ir از نو ساخته شوند
+NEXT_PUBLIC_RECAPTCHA_V3_SITE_KEY="6LctcoIrAAAAAMt46MhbL3AtETX1gtH1Vc38XPhV"
+RECAPTCHA_V3_SECRET_KEY="6LctcoIrAAAAAG5CxvR-UlCtSzimy_Tb572kXof3"
+RECAPTCHA_SCORE_THRESHOLD=0.5
+
+# Resend API Key
+RESEND_API_KEY="re_a5bqdmJV_CSjBJRW5MkJ1Gu39cxngHaHJ"
+EMAIL_FROM="noreply@gilaass.ir"
+# MeliPayamak Service Line Credentials
+MELIPAYAMAK_API_PATH="f2277b53d1654507907e153b1f877e45" # توکن API Path خود را>
+MELIPAYAMAK_BODY_ID="354615" # کد تایید ثبت نام
+MELIPAYAMAK_BODY_ID_BUYER_SUCCESS="354680" # خرید موفق برای خریدار
+MELIPAYAMAK_BODY_ID_BUYER_FAIL="354681" #خرید ناموفق برای خریدار
+MELIPAYAMAK_BODY_ID_VENDOR_NOTIF="354682" # اطلاع‌رسانی فروش به فروشنده
+ABLY_API_KEY="OiRDWQ.c6DeCw:gEMUiCD-rx3ZCSOGbS0b07uDNMsf-dfcUEsTyRswWeg"
